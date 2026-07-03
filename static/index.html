@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Research Agent</title>
+  <style>
+    :root {
+      color: #111827;
+      background: #f5f5f5;
+      font-family: Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+    }
+
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #d4d4d8;
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    h1, h2, p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: 28px;
+    }
+
+    p {
+      color: #52525b;
+    }
+
+    section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #e4e4e7;
+    }
+
+    form {
+      display: grid;
+      gap: 10px;
+    }
+
+    input, textarea, button {
+      width: 100%;
+      padding: 10px 12px;
+      font: inherit;
+      border: 1px solid #d4d4d8;
+      border-radius: 8px;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    button {
+      cursor: pointer;
+      background: #111827;
+      color: #fff;
+      border: none;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #fafafa;
+      border: 1px solid #e4e4e7;
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 52px;
+      margin-bottom: 0;
+    }
+
+    .row {
+      display: grid;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .row {
+        grid-template-columns: 1fr auto;
+        align-items: start;
+      }
+
+      .row button {
+        width: 130px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>AI Research Agent</h1>
+    <p>Upload a PDF, run ingestion, then ask a question.</p>
+
+    <section>
+      <h2>1. Upload PDF</h2>
+      <form id="upload-form">
+        <div class="row">
+          <input id="pdf-file" type="file" accept="application/pdf" required>
+          <button type="submit">Upload</button>
+        </div>
+      </form>
+      <pre id="upload-result">Waiting for upload...</pre>
+    </section>
+
+    <section>
+      <h2>2. Ingest Documents</h2>
+      <button id="ingest-button" type="button">Run Ingestion</button>
+      <pre id="ingest-result">Waiting for ingestion...</pre>
+    </section>
+
+    <section>
+      <h2>3. Ask Research Question</h2>
+      <form id="research-form">
+        <textarea id="question" placeholder="Ask something about the uploaded PDFs..." required></textarea>
+        <button type="submit">Ask</button>
+      </form>
+      <pre id="research-result">Waiting for question...</pre>
+    </section>
+  </main>
+
+  <script>
+    const uploadForm = document.getElementById("upload-form");
+    const uploadResult = document.getElementById("upload-result");
+    const ingestButton = document.getElementById("ingest-button");
+    const ingestResult = document.getElementById("ingest-result");
+    const researchForm = document.getElementById("research-form");
+    const researchResult = document.getElementById("research-result");
+
+    uploadForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fileInput = document.getElementById("pdf-file");
+      const file = fileInput.files[0];
+
+      if (!file) {
+        uploadResult.textContent = "Choose a PDF first.";
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      uploadResult.textContent = "Uploading...";
+
+      try {
+        const response = await fetch("/upload", {
+          method: "POST",
+          body: formData
+        });
+        const data = await response.json();
+        uploadResult.textContent = response.ok
+          ? `Uploaded: ${data.filename}\n${data.message}`
+          : (data.detail || "Upload failed.");
+      } catch (error) {
+        uploadResult.textContent = error.message;
+      }
+    });
+
+    ingestButton.addEventListener("click", async () => {
+      ingestResult.textContent = "Running ingestion...";
+
+      try {
+        const response = await fetch("/ingest", { method: "POST" });
+        const data = await response.json();
+        ingestResult.textContent = data.message || data.detail || "Ingestion finished.";
+      } catch (error) {
+        ingestResult.textContent = error.message;
+      }
+    });
+
+    researchForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const question = document.getElementById("question").value.trim();
+
+      if (!question) {
+        researchResult.textContent = "Enter a question first.";
+        return;
+      }
+
+      researchResult.textContent = "Thinking...";
+
+      try {
+        const response = await fetch("/research", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_input: question })
+        });
+        const data = await response.json();
+        researchResult.textContent = response.ok
+          ? data.output
+          : (data.detail || "Request failed.");
+      } catch (error) {
+        researchResult.textContent = error.message;
+      }
+    });
+  </script>
+</body>
+</html>
